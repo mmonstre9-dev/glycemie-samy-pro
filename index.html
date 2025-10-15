@@ -133,7 +133,17 @@
     // ==================
     const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    async function saveData() {
+  <script>
+  // On attend que tout soit chargé
+  window.addEventListener("DOMContentLoaded", async () => {
+    const { createClient } = supabase; // Récupère la fonction depuis la lib
+    const db = createClient(
+      "https://xxxxx.supabase.co", // 🔹 Remplace par ton URL Supabase
+      "eyJhbGciOi..."               // 🔹 Remplace par ta clé publique
+    );
+
+    // Fonction d’enregistrement
+    window.saveData = async function() {
       const data = {
         date: new Date().toISOString(),
         glycemie: document.getElementById("glycemie").value || null,
@@ -149,14 +159,14 @@
       };
 
       try {
-        const { error } = await supabase.from("glycemia_log").insert([data]);
+        const { error } = await db.from("glycemia_log").insert([data]);
         if (error) throw error;
         alert("✅ Données enregistrées avec succès !");
         document.querySelectorAll("input, textarea, select").forEach(e => e.value = "");
       } catch (err) {
         alert("❌ Erreur lors de l'enregistrement : " + err.message);
+        console.error(err);
       }
-    }
-  </script>
-</body>
-</html>
+    };
+  });
+</script>
