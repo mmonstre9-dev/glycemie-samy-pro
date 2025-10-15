@@ -3,153 +3,159 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>💎 Glycémie Samy Pro (version sans LibreLinkUp)</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>💎 Glycémie Samy Pro — Ajouter des données</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
   <style>
     body {
       font-family: "Helvetica Neue", sans-serif;
       background: linear-gradient(to bottom, #81D8D0, #B2EBE0);
-      color: #222;
-      text-align: center;
+      color: #333;
       margin: 0;
       padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
     header {
-      background: rgba(255,255,255,0.7);
-      padding: 20px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      background: rgba(255, 255, 255, 0.9);
+      width: 100%;
+      padding: 15px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      text-align: center;
     }
     h1 {
       color: #009688;
-      font-size: 1.8em;
-      font-weight: 700;
+      font-size: 1.4em;
+      margin: 0;
     }
-    .container {
-      margin: 20px auto;
-      width: 90%;
-      max-width: 500px;
+    .card {
       background: white;
-      border-radius: 20px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      width: 90%;
+      max-width: 480px;
+      margin: 15px 0;
       padding: 20px;
+    }
+    .section-title {
+      font-weight: bold;
+      font-size: 1.1em;
+      color: #009688;
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin: 5px 0 10px 0;
+      font-size: 1em;
     }
     button {
       background: #81D8D0;
       color: white;
       border: none;
-      padding: 10px 20px;
       border-radius: 25px;
-      font-size: 1em;
-      margin: 10px;
+      padding: 12px 20px;
+      font-size: 1.1em;
+      font-weight: bold;
       cursor: pointer;
+      width: 90%;
+      max-width: 480px;
+      margin: 25px auto;
+      display: block;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
       transition: 0.3s;
     }
     button:hover { background: #5cc9b8; }
-    input {
-      padding: 10px;
-      width: 200px;
-      margin: 5px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-    }
-    canvas { width: 100%; height: 300px; }
+    label { font-weight: 500; color: #444; }
   </style>
 </head>
+
 <body>
   <header>
-    <h1>💎 Glycémie Samy Pro</h1>
+    <h1>💎 Ajouter des données</h1>
   </header>
 
-  <div class="container">
-    <p>Entre manuellement tes valeurs de glycémie :</p>
-    <input id="glyInput" type="number" placeholder="Valeur (mg/dL)">
-    <button onclick="addReading()">➕ Ajouter</button>
-    <button onclick="generateReport()">📄 Rapport journalier</button>
+  <div class="card">
+    <div class="section-title">🩸 Glycémie</div>
+    <label>Glycémie capillaire (mg/dL)</label>
+    <input id="glycemie" type="number" placeholder="Ex: 115">
+    <label>Moment du repas</label>
+    <select id="moment">
+      <option value="">Choisir...</option>
+      <option>Avant le repas</option>
+      <option>Après le repas</option>
+    </select>
+    <label>Période de la journée</label>
+    <select id="periode">
+      <option>Petit-déj</option>
+      <option>Déjeuner</option>
+      <option>Dîner</option>
+      <option>En-cas</option>
+    </select>
   </div>
 
-  <div class="container">
-    <canvas id="glycemieChart"></canvas>
-    <p id="prediction"></p>
-    <p id="aiAdvice"></p>
+  <div class="card">
+    <div class="section-title">💉 Insuline</div>
+    <label>Insuline rapide (u)</label>
+    <input id="rapide" type="number" step="0.1">
+    <label>Insuline lente (u)</label>
+    <input id="lente" type="number" step="0.1">
+    <label>Insuline de correction (u)</label>
+    <input id="correction" type="number" step="0.1">
   </div>
+
+  <div class="card">
+    <div class="section-title">🍽️ Repas</div>
+    <label>Description</label>
+    <textarea id="repas" placeholder="Ex: Poulet + riz + salade..."></textarea>
+    <label>Glucides (g)</label>
+    <input id="glucides" type="number" step="1">
+  </div>
+
+  <div class="card">
+    <div class="section-title">⚖️ Activité et poids</div>
+    <label>Activité physique</label>
+    <input id="activite" placeholder="Ex: 30 min marche rapide">
+    <label>Poids (kg)</label>
+    <input id="poids" type="number" step="0.1">
+  </div>
+
+  <button onclick="saveData()">💾 Enregistrer</button>
 
   <script>
     // ===== CONFIG =====
-    const SUPABASE_URL = "https://xxxxx.supabase.co"; // ton URL Supabase
-    const SUPABASE_KEY = "eyJhbGciOi...";             // ta clé publique
-    const OPENAI_API_KEY = "sk-xxxxxxxx";             // ta clé OpenAI
+    const SUPABASE_URL = "https://xxxxx.supabase.co"; // 🔹 Remplace par ton URL Supabase
+    const SUPABASE_KEY = "eyJhbGciOi...";             // 🔹 Remplace par ta clé publique
     // ==================
-
     const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const readings = [];
 
-    function addReading() {
-      const val = parseFloat(document.getElementById("glyInput").value);
-      if (isNaN(val)) return alert("Entre une valeur numérique !");
-      readings.push({ value: val, time: new Date() });
-      document.getElementById("glyInput").value = "";
-      showChart(readings);
-      saveToSupabase(readings);
-      predictAndAdvise(readings);
-    }
-
-    function showChart(data) {
-      const ctx = document.getElementById('glycemieChart');
-      new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: data.map(r => r.time.toLocaleTimeString()),
-          datasets: [{
-            label: 'Glycémie (mg/dL)',
-            data: data.map(r => r.value),
-            borderColor: '#81D8D0',
-            fill: false,
-            tension: 0.4
-          }]
-        },
-        options: { scales: { y: { beginAtZero: false } } }
-      });
-    }
-
-    async function saveToSupabase(data) {
-      try {
-        await supabase.from('glycemia').insert(data);
-      } catch (e) {
-        console.error("Erreur Supabase", e);
-      }
-    }
-
-    async function predictAndAdvise(data) {
-      if (data.length < 2) return;
-      const last = data[data.length - 1].value;
-      const avg = data.slice(-5).reduce((a,b)=>a+b.value,0)/Math.min(5, data.length);
-      const prediction = (avg + (avg - last) * 0.5).toFixed(1);
-      document.getElementById("prediction").textContent = "Prévision 2h : " + prediction + " mg/dL";
-
-      const prompt = `Voici mes dernières valeurs de glycémie: ${data.slice(-10).map(r=>r.value).join(', ')}. Donne un conseil utile pour équilibrer ma glycémie.`;
+    async function saveData() {
+      const data = {
+        date: new Date().toISOString(),
+        glycemie: document.getElementById("glycemie").value || null,
+        moment: document.getElementById("moment").value,
+        periode: document.getElementById("periode").value,
+        insuline_rapide: document.getElementById("rapide").value || null,
+        insuline_lente: document.getElementById("lente").value || null,
+        insuline_correction: document.getElementById("correction").value || null,
+        repas: document.getElementById("repas").value,
+        glucides: document.getElementById("glucides").value || null,
+        activite: document.getElementById("activite").value,
+        poids: document.getElementById("poids").value || null
+      };
 
       try {
-        const response = await fetch("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${OPENAI_API_KEY}`
-          },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            messages: [{ role: "user", content: prompt }]
-          })
-        });
-        const result = await response.json();
-        document.getElementById("aiAdvice").textContent = result.choices[0].message.content;
-      } catch (e) {
-        document.getElementById("aiAdvice").textContent = "Conseil non disponible.";
+        const { error } = await supabase.from("glycemia_log").insert([data]);
+        if (error) throw error;
+        alert("✅ Données enregistrées avec succès !");
+        document.querySelectorAll("input, textarea, select").forEach(e => e.value = "");
+      } catch (err) {
+        alert("❌ Erreur lors de l'enregistrement : " + err.message);
       }
-    }
-
-    function generateReport() {
-      alert("Rapport journalier sauvegardé sur Supabase !");
     }
   </script>
 </body>
